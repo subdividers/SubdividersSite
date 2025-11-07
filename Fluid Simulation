@@ -1,0 +1,3019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0a0f1c 0%, #1a2332 50%, #0f1419 100%);
+            color: #ffffff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .fluid-section {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #0a0f1c 0%, #1a2332 50%, #0f1419 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fluid-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #fluid-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .fluid-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .svg-container {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .svg-container svg {
+            max-width: 100%;
+            height: auto;
+            filter: drop-shadow(0 0 20px rgba(50, 188, 255, 0.5));
+        }
+
+        .fluid-title {
+            font-size: 3em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #32BCFF 0%, #328eff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 20px rgba(50, 188, 255, 0.5);
+        }
+
+        .fluid-subtitle {
+            font-size: 1.2em;
+            color: #A0A0A0;
+            margin-bottom: 30px;
+        }
+
+        .controls-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(50, 188, 255, 0.3);
+            max-width: 300px;
+        }
+
+        .controls-info h3 {
+            color: #32BCFF;
+            margin-bottom: 10px;
+        }
+
+        .controls-info ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .controls-info li {
+            margin-bottom: 5px;
+            color: #E0E0E0;
+        }
+
+        .controls-info kbd {
+            background: rgba(50, 188, 255, 0.2);
+            border: 1px solid #32BCFF;
+            border-radius: 3px;
+        }
+
+        .audio-status {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            border: 1px solid rgba(50, 188, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .status-icon {
+            font-size: 1.2em;
+            animation: pulse 2s infinite;
+        }
+
+        .status-text {
+            color: #E0E0E0;
+            font-size: 0.9em;
+        }
+
+        .audio-status.playing .status-icon {
+            animation: none;
+        }
+
+        .audio-status.playing .status-icon::before {
+            content: "▶️";
+        }
+
+        .audio-status.paused .status-icon::before {
+            content: "⏸️";
+        }
+
+        .audio-status.no-audio .status-icon::before {
+            content: "⏸️";
+        }
+
+        .remove-audio-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #EF4444;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .remove-audio-btn:hover {
+            background: rgba(239, 68, 68, 0.4);
+            border-color: #EF4444;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* GUI Panel Styles */
+        .gui-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid rgba(50, 188, 255, 0.4);
+            backdrop-filter: blur(10px);
+            max-width: 350px;
+            max-height: 80vh;
+            overflow-y: auto;
+            font-family: 'Arial', sans-serif;
+            z-index: 100;
+        }
+
+        .gui-panel h2 {
+            color: #32BCFF;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.4em;
+            text-shadow: 0 0 10px rgba(50, 188, 255, 0.5);
+        }
+
+        .gui-section {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(50, 188, 255, 0.2);
+        }
+
+        .gui-section:last-child {
+            border-bottom: none;
+        }
+
+        .gui-section h3 {
+            color: #32BCFF;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-label {
+            display: block;
+            color: #E0E0E0;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(50, 188, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #32BCFF;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(50, 188, 255, 0.5);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #32BCFF;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(50, 188, 255, 0.5);
+        }
+
+        .value-display {
+            color: #32BCFF;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: right;
+            font-size: 0.9em;
+        }
+
+        .dropdown-container {
+            width: 100%;
+        }
+
+        .dropdown {
+            width: 100%;
+            padding: 8px 12px;
+            background: rgba(50, 188, 255, 0.1);
+            border: 2px solid rgba(50, 188, 255, 0.3);
+            border-radius: 6px;
+            color: #E0E0E0;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .dropdown:hover {
+            border-color: rgba(50, 188, 255, 0.6);
+            background: rgba(50, 188, 255, 0.15);
+        }
+
+        .dropdown:focus {
+            border-color: #32BCFF;
+            box-shadow: 0 0 10px rgba(50, 188, 255, 0.3);
+        }
+
+        .dropdown option {
+            background: #1a1a1a;
+            color: #E0E0E0;
+            padding: 8px;
+        }
+
+        .color-picker {
+            width: 40px;
+            height: 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: transparent;
+        }
+
+        .toggle-button {
+            background: rgba(50, 188, 255, 0.2);
+            border: 1px solid #32BCFF;
+            color: #E0E0E0;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-button:hover {
+            background: rgba(50, 188, 255, 0.3);
+        }
+
+        .toggle-button.active {
+            background: #32BCFF;
+            color: #000;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .preset-btn {
+            background: rgba(50, 188, 255, 0.1);
+            border: 1px solid rgba(50, 188, 255, 0.3);
+            color: #E0E0E0;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s ease;
+        }
+
+        .preset-btn:hover {
+            background: rgba(50, 188, 255, 0.2);
+            border-color: #32BCFF;
+        }
+
+        .preset-save-load {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(50, 188, 255, 0.2);
+        }
+
+        .preset-name-input {
+            margin-bottom: 10px;
+        }
+
+        .preset-name-input input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(50, 188, 255, 0.3);
+            color: #E0E0E0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .preset-name-input input:focus {
+            outline: none;
+            border-color: #32BCFF;
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .preset-name-input input::placeholder {
+            color: #888;
+        }
+
+        .preset-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .save-btn {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+
+        .save-btn:hover {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: #22C55E;
+        }
+
+        .load-btn {
+            background: rgba(168, 85, 247, 0.1);
+            border-color: rgba(168, 85, 247, 0.3);
+        }
+
+        .load-btn:hover {
+            background: rgba(168, 85, 247, 0.2);
+            border-color: #A855F7;
+        }
+
+        .global-preset-btn {
+            background: rgba(50, 188, 255, 0.1);
+            border-color: rgba(50, 188, 255, 0.3);
+            font-weight: bold;
+        }
+
+        .global-preset-btn.active {
+            background: rgba(50, 188, 255, 0.3);
+            border-color: #32BCFF;
+            color: #32BCFF;
+        }
+
+        .global-preset-btn:hover {
+            background: rgba(50, 188, 255, 0.2);
+            border-color: #32BCFF;
+        }
+
+
+        .mountain-controls {
+            border: 2px solid rgba(139, 69, 19, 0.3);
+            background: rgba(139, 69, 19, 0.05);
+        }
+
+        .mountain-controls h3 {
+            color: #8B4513;
+        }
+
+        .mountain-controls .control-label {
+            color: #8B4513;
+        }
+
+        .gui-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #32BCFF;
+            color: #32BCFF;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 101;
+            transition: all 0.3s ease;
+        }
+
+        .gui-toggle:hover {
+            background: rgba(50, 188, 255, 0.2);
+        }
+
+        .fullscreen-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #32BCFF;
+            color: #32BCFF;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 102;
+            transition: all 0.3s ease;
+        }
+
+        .fullscreen-toggle:hover {
+            background: rgba(50, 188, 255, 0.2);
+        }
+
+        .gui-panel.hidden {
+            display: none;
+        }
+
+        .overlay-hidden .fluid-overlay,
+        .overlay-hidden .controls-info {
+            display: none;
+        }
+
+        .overlay-hidden .gui-toggle {
+            background: rgba(0, 0, 0, 0.9);
+            border-color: #32BCFF;
+        }
+
+        .fullscreen-active .fluid-overlay,
+        .fullscreen-active .controls-info,
+        .fullscreen-active .gui-panel,
+        .fullscreen-active .gui-toggle,
+        .fullscreen-active .fullscreen-toggle {
+            display: none !important;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .fluid-title {
+                font-size: 2em;
+            }
+            .fluid-subtitle {
+                font-size: 1em;
+            }
+            .controls-info {
+                position: relative;
+                margin: 20px;
+                top: auto;
+                left: auto;
+            }
+            .gui-panel {
+                right: 10px;
+                top: 10px;
+                max-width: calc(100vw - 20px);
+                max-height: 70vh;
+            }
+            .gui-toggle {
+                right: 10px;
+                top: 10px;
+            }
+            .fullscreen-toggle {
+                left: 10px;
+                top: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .gui-panel {
+                right: 5px;
+                top: 5px;
+                max-width: calc(100vw - 10px);
+                padding: 15px;
+            }
+            .gui-toggle {
+                right: 5px;
+                top: 5px;
+                padding: 8px 12px;
+                font-size: 0.9em;
+            }
+            .fullscreen-toggle {
+                left: 5px;
+                top: 5px;
+                padding: 8px 12px;
+                font-size: 0.9em;
+            }
+            .control-group {
+                margin-bottom: 12px;
+            }
+            .control-label {
+                font-size: 0.8em;
+            }
+            .value-display {
+                font-size: 0.8em;
+                min-width: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fluid Simulation Section -->
+    <div class="fluid-section">
+        <div class="fluid-container">
+            <canvas id="fluid-canvas"></canvas>
+            <div class="fluid-overlay">
+                <div class="svg-container">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="592" height="130" viewBox="0 0 392 30" fill="none" id="banner_svg">
+                        <style>
+                            :root {
+                                --sonicblue: #32BCFF;
+                                --deepsonic: #13729E;
+                            }
+                        </style>
+                        <path d="M20.3131 29.518H16.2801C0.592078 29.518 -0.332921 23.117 0.111079 19.528H14.0601C14.0601 20.86 14.3191 22.895 19.0921 22.895H19.2031C24.0501 22.895 24.6051 21.563 24.6051 20.564C24.6051 19.306 23.9761 18.677 19.2401 18.381L14.6891 18.196C4.69908 17.715 2.22008 14.052 2.22008 9.79697C2.22008 9.20497 2.29408 8.42797 2.40508 8.09497C3.40408 3.50697 7.62208 0.990967 19.8691 0.990967H23.8281C38.6651 0.990967 40.2561 5.91197 39.8121 9.90797H26.0851C26.0851 8.87197 25.7151 7.35497 21.1641 7.35497H21.0161C16.7241 7.35497 15.9841 8.05797 15.9841 9.09397C15.9841 10.093 16.7241 10.796 21.1641 10.981L25.6781 11.166C35.6681 11.573 39.0721 13.867 39.0721 18.899C39.0721 19.602 39.0721 20.305 38.9611 20.86C38.2581 25.485 35.0391 29.518 20.3131 29.518Z" fill="url(#paint0_linear_1444_2)"/>
+                        <path d="M41.0929 13.719L43.0539 1.47197H55.2639L53.4139 13.09C52.8219 16.494 53.8579 20.046 60.1479 20.046H60.2219C66.1789 20.046 67.9549 16.494 68.4359 13.164L70.2859 1.47197H82.4959L80.5719 13.793C79.6839 19.824 76.7609 29.444 60.8509 29.444H59.2229C41.7219 29.444 40.2049 19.602 41.0929 13.719Z" fill="url(#paint1_linear_1444_2)"/>
+                        <path d="M80.6803 29L85.0463 1.47197H112.352C119.493 1.47197 121.676 4.02497 121.676 7.53997C121.676 11.203 118.05 13.016 115.682 13.423C117.939 14.015 121.269 15.569 121.269 19.861C121.269 24.486 118.679 29 108.726 29H80.6803ZM95.6283 11.425H106.321C108.43 11.425 109.022 10.648 109.022 9.64897C109.022 8.64997 108.393 8.20597 106.617 8.20597H96.1093L95.6283 11.425ZM93.9633 22.007H105.137C107.986 22.007 108.467 20.712 108.467 19.75C108.467 18.825 107.986 18.011 105.655 18.011H94.5553L93.9633 22.007Z" fill="url(#paint2_linear_1444_2)"/>
+                        <path d="M121.655 29L126.021 1.47197H145.335C159.839 1.47197 164.279 6.87397 164.279 13.386C164.279 14.311 164.205 15.31 164.057 16.346C163.317 22.414 159.321 29 143.3 29H121.655ZM136.899 9.42697L135.049 21.045H141.524C149.59 21.045 150.959 17.53 151.366 15.717C151.477 15.162 151.514 14.644 151.514 14.237C151.514 12.165 150.404 9.42697 143.263 9.42697H136.899Z" fill="url(#paint3_linear_1444_2)"/>
+                        <path d="M180.433 1.47197L176.067 29H163.894L168.26 1.47197H180.433Z" fill="url(#paint4_linear_1444_2)"/>
+                        <path d="M190.397 29L181.258 1.47197H194.726L200.276 19.528L210.562 1.47197H223.438L207.38 29H190.397Z" fill="url(#paint5_linear_1444_2)"/>
+                        <path d="M236.511 1.47197L232.145 29H219.972L224.338 1.47197H236.511Z" fill="url(#paint6_linear_1444_2)"/>
+                        <path d="M234.931 29L239.297 1.47197H258.611C273.115 1.47197 277.555 6.87397 277.555 13.386C277.555 14.311 277.481 15.31 277.333 16.346C276.593 22.414 272.597 29 256.576 29H234.931ZM250.175 9.42697L248.325 21.045H254.8C262.866 21.045 264.235 17.53 264.642 15.717C264.753 15.162 264.79 14.644 264.79 14.237C264.79 12.165 263.68 9.42697 256.539 9.42697H250.175Z" fill="url(#paint7_linear_1444_2)"/>
+                        <path d="M281.537 1.47197H312.617L311.433 8.76097H292.378L291.971 11.462H310.767L309.62 18.64H290.787L290.306 21.637H309.62L308.473 29H277.171L281.537 1.47197Z" fill="url(#paint8_linear_1444_2)"/>
+                        <path d="M325.572 12.646H336.487C338.818 12.646 339.521 11.462 339.521 10.389C339.521 9.35297 338.892 8.61297 337.005 8.61297H326.238L325.572 12.646ZM324.462 19.898L323.019 29H310.846L315.212 1.47197H342.555C348.882 1.47197 352.397 3.54397 352.397 7.98397C352.397 12.424 348.66 14.644 345.367 15.236C348.734 16.235 350.88 18.529 350.325 22.118L349.659 26.077C349.4 27.668 349.585 28.334 349.733 28.778L349.696 29H337.19C337.079 28.778 337.042 28.334 337.153 27.705L337.671 24.597C338.152 21.637 336.968 19.898 332.972 19.898H324.462Z" fill="url(#paint9_linear_1444_2)"/>
+                        <path d="M371.958 29.518H367.925C352.237 29.518 351.312 23.117 351.756 19.528H365.705C365.705 20.86 365.964 22.895 370.737 22.895H370.848C375.695 22.895 376.25 21.563 376.25 20.564C376.25 19.306 375.621 18.677 370.885 18.381L366.334 18.196C356.344 17.715 353.865 14.052 353.865 9.79697C353.865 9.20497 353.939 8.42797 354.05 8.09497C355.049 3.50697 359.267 0.990967 371.514 0.990967H375.473C390.31 0.990967 391.901 5.91197 391.457 9.90797H377.73C377.73 8.87197 377.36 7.35497 372.809 7.35497H372.661C368.369 7.35497 367.629 8.05797 367.629 9.09397C367.629 10.093 368.369 10.796 372.809 10.981L377.323 11.166C387.313 11.573 390.717 13.867 390.717 18.899C390.717 19.602 390.717 20.305 390.606 20.86C389.903 25.485 386.684 29.518 371.958 29.518Z" fill="url(#paint10_linear_1444_2)"/>
+                        <defs>
+                            <linearGradient id="paint0_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint1_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint2_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint3_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint4_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint5_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint6_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint7_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint8_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint9_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                            <linearGradient id="paint10_linear_1444_2" x1="392" y1="-2.99996" x2="48" y2="39" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="var(--sonicblue)"/>
+                                <stop offset="1" stop-color="var(--deepsonic)"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <p class="fluid-subtitle"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Information -->
+    <div class="controls-info">
+        <h3>Controls</h3>
+        <ul>
+            <li>🖱️ Move mouse to interact with particles</li>
+            <li>🎵 Click anywhere to upload audio file</li>
+            <li>🎨 Audio creates color and movement effects</li>
+            <li>📱 Touch support for mobile devices</li>
+            <li><strong>⌨️ Keyboard Shortcuts:</strong></li>
+            <li>• Press <kbd>H</kbd> to hide/show overlays</li>
+            <li>• Press <kbd>G</kbd> to toggle settings panel</li>
+            <li>• Press <kbd>F</kbd> to toggle fullscreen</li>
+            <li>• Press <kbd>P</kbd> to play/pause audio</li>
+        </ul>
+        <div class="audio-status" id="audioStatus">
+            <span class="status-icon">⏸️</span>
+            <span class="status-text">No audio loaded</span>
+            <button class="remove-audio-btn" id="removeAudioBtn" style="display: none;">✕</button>
+        </div>
+    </div>
+
+    <button class="fullscreen-toggle" id="fullscreenToggle" title="Toggle fullscreen (F)">⛶ Fullscreen</button>
+
+    <!-- GUI Toggle Button -->
+    <button class="gui-toggle" id="guiToggle">⚙️ Settings</button>
+
+    <!-- GUI Panel -->
+    <div class="gui-panel" id="guiPanel">
+        <h2>🎛️ Visualizer Builder</h2>
+        
+        <!-- Physics Section -->
+        <div class="gui-section">
+            <h3>⚡ Physics</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Damping</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="dampingSlider" min="0.95" max="0.999" step="0.001" value="0.998">
+                    <span class="value-display" id="dampingValue">0.998</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Spring Strength</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="springSlider" min="0.01" max="0.1" step="0.005" value="0.03">
+                    <span class="value-display" id="springValue">0.03</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Spring Damping</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="springDampingSlider" min="0.8" max="0.99" step="0.01" value="0.92">
+                    <span class="value-display" id="springDampingValue">0.92</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Boundary Distance</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="boundarySlider" min="5" max="20" step="1" value="12">
+                    <span class="value-display" id="boundaryValue">12</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mouse Interaction Section -->
+        <div class="gui-section">
+            <h3>🖱️ Mouse Interaction</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Mouse Force</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="mouseForceSlider" min="0.01" max="0.2" step="0.01" value="0.06">
+                    <span class="value-display" id="mouseForceValue">0.06</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Mouse Influence Radius</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="mouseRadiusSlider" min="0.5" max="3" step="0.1" value="1">
+                    <span class="value-display" id="mouseRadiusValue">1.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Mouse Force Multiplier</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="mouseMultiplierSlider" min="0.1" max="1" step="0.1" value="0.3">
+                    <span class="value-display" id="mouseMultiplierValue">0.3</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Turbulence Section -->
+        <div class="gui-section">
+            <h3>🌊 Turbulence</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Noise Scale</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="noiseScaleSlider" min="0.1" max="1" step="0.1" value="0.3">
+                    <span class="value-display" id="noiseScaleValue">0.3</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Time Scale</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="timeScaleSlider" min="0.1" max="2" step="0.1" value="0.5">
+                    <span class="value-display" id="timeScaleValue">0.5</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Turbulence Strength</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="turbulenceStrengthSlider" min="0.0001" max="0.01" step="0.0001" value="0.0008">
+                    <span class="value-display" id="turbulenceStrengthValue">0.0008</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audio Ripples Section -->
+        <div class="gui-section">
+            <h3>🎵 Audio Ripples</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Bass Threshold</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="bassThresholdSlider" min="0.05" max="0.5" step="0.05" value="0.2">
+                    <span class="value-display" id="bassThresholdValue">0.2</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Ripple Force</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="rippleForceSlider" min="0.001" max="0.02" step="0.001" value="0.008">
+                    <span class="value-display" id="rippleForceValue">0.008</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Ripple Width</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="rippleWidthSlider" min="1" max="5" step="0.5" value="3">
+                    <span class="value-display" id="rippleWidthValue">3.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Max Ripple Radius</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="maxRippleRadiusSlider" min="10" max="100" step="5" value="80">
+                    <span class="value-display" id="maxRippleRadiusValue">80</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color Effects Section -->
+        <div class="gui-section">
+            <h3>🎨 Color Effects</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Mid Frequency Threshold</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="midThresholdSlider" min="0.01" max="0.2" step="0.01" value="0.05">
+                    <span class="value-display" id="midThresholdValue">0.05</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">High Frequency Threshold</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="highThresholdSlider" min="0.005" max="0.1" step="0.005" value="0.02">
+                    <span class="value-display" id="highThresholdValue">0.02</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Velocity Threshold</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="velocityThresholdSlider" min="0.0001" max="0.01" step="0.0001" value="0.001">
+                    <span class="value-display" id="velocityThresholdValue">0.001</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Yellow Color Intensity</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="yellowIntensitySlider" min="1" max="5" step="0.5" value="3">
+                    <span class="value-display" id="yellowIntensityValue">3.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Blue Color Intensity</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="blueIntensitySlider" min="1" max="5" step="0.5" value="2">
+                    <span class="value-display" id="blueIntensityValue">2.0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Particle Settings Section -->
+        <div class="gui-section">
+            <h3>✨ Particles</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Particle Size</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="particleSizeSlider" min="0.005" max="0.1" step="0.005" value="0.02">
+                    <span class="value-display" id="particleSizeValue">0.02</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Particle Opacity</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="particleOpacitySlider" min="0.1" max="1" step="0.1" value="0.8">
+                    <span class="value-display" id="particleOpacityValue">0.8</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Grid Size</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="gridSizeSlider" min="100" max="500" step="20" value="200">
+                    <span class="value-display" id="gridSizeValue">200</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Particle Type</label>
+                <div class="dropdown-container">
+                    <select id="particleTypeSelect" class="dropdown">
+                        <option value="squares">Squares</option>
+                        <option value="crosses">Crosses</option>
+                        <option value="random-glyphs">Random Glyphs</option>
+                        <option value="matrix-numbers">Matrix Numbers (0s & 1s)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color Customization Section -->
+        <div class="gui-section">
+            <h3>🎨 Colors & Background</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Background Color</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="backgroundColorPicker" value="#0a0f1c">
+                    <span class="value-display" id="backgroundColorValue">#0a0f1c</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Particle Color 1</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="particleColor1Picker" value="#32BCFF">
+                    <span class="value-display" id="particleColor1Value">#32BCFF</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Particle Color 2</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="particleColor2Picker" value="#1E3A8A">
+                    <span class="value-display" id="particleColor2Value">#1E3A8A</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Particle Color 3</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="particleColor3Picker" value="#3B82F6">
+                    <span class="value-display" id="particleColor3Value">#3B82F6</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Particle Color 4</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="particleColor4Picker" value="#32BCFF">
+                    <span class="value-display" id="particleColor4Value">#32BCFF</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Yellow Effect Color</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="yellowColorPicker" value="#FFFF33">
+                    <span class="value-display" id="yellowColorValue">#FFFF33</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Blue Effect Color</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="blueColorPicker" value="#00CCCC">
+                    <span class="value-display" id="blueColorValue">#00CCCC</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Red Glow Color</label>
+                <div class="slider-container">
+                    <input type="color" class="color-picker" id="redColorPicker" value="#FF3319">
+                    <span class="value-display" id="redColorValue">#FF3319</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Frequency Band Power Section -->
+        <div class="gui-section">
+            <h3>🎵 Frequency Band Power</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Low Frequency Power</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="lowFreqPowerSlider" min="0.1" max="3" step="0.1" value="1">
+                    <span class="value-display" id="lowFreqPowerValue">1.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Mid Frequency Power</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="midFreqPowerSlider" min="0.1" max="3" step="0.1" value="1">
+                    <span class="value-display" id="midFreqPowerValue">1.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">High Frequency Power</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="highFreqPowerSlider" min="0.1" max="3" step="0.1" value="1">
+                    <span class="value-display" id="highFreqPowerValue">1.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Low Frequency Range %</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="lowFreqRangeSlider" min="10" max="40" step="5" value="20">
+                    <span class="value-display" id="lowFreqRangeValue">20%</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Mid Frequency Range %</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="midFreqRangeSlider" min="30" max="70" step="5" value="50">
+                    <span class="value-display" id="midFreqRangeValue">50%</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">High Frequency Range %</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="highFreqRangeSlider" min="20" max="60" step="5" value="30">
+                    <span class="value-display" id="highFreqRangeValue">30%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Presets Section -->
+        <div class="gui-section">
+            <h3>🌍 Global Presets</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn global-preset-btn active" id="fluidPreset">Fluid</button>
+                <button class="preset-btn global-preset-btn" id="mountainPreset">Mountain</button>
+            </div>
+        </div>
+
+        <!-- Mountain Controls Section -->
+        <div class="gui-section mountain-controls" id="mountainControls" style="display: none;">
+            <h3>🏔️ Mountain Controls</h3>
+            
+            <div class="control-group">
+                <label class="control-label">Camera Radius</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="mountainRadiusSlider" min="5" max="30" step="0.1" value="18.8">
+                    <span class="value-display" id="mountainRadiusValue">18.8</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Camera Height</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="mountainHeightSlider" min="0" max="15" step="0.1" value="7.9">
+                    <span class="value-display" id="mountainHeightValue">7.9</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Rotation Speed</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="mountainSpeedSlider" min="0" max="0.01" step="0.0001" value="0.001">
+                    <span class="value-display" id="mountainSpeedValue">0.001</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Grid Scale</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="gridScaleSlider" min="0.5" max="3.0" step="0.1" value="1.0">
+                    <span class="value-display" id="gridScaleValue">1.0</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Edge Flattening</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="edgeFlatteningSlider" min="0" max="1" step="0.1" value="0.3">
+                    <span class="value-display" id="edgeFlatteningValue">0.3</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Presets Section -->
+        <div class="gui-section">
+            <h3>🎯 Presets</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn" id="calmPreset">Calm</button>
+                <button class="preset-btn" id="energeticPreset">Energetic</button>
+                <button class="preset-btn" id="chaoticPreset">Chaotic</button>
+                <button class="preset-btn" id="minimalPreset">Minimal</button>
+                <button class="preset-btn" id="resetPreset">Reset</button>
+                <button class="preset-btn" id="randomPreset">Random</button>
+            </div>
+            <div class="preset-save-load">
+                <div class="preset-name-input">
+                    <input type="text" id="presetNameInput" placeholder="Preset name..." maxlength="30">
+                </div>
+                <div class="preset-actions">
+                    <button class="preset-btn save-btn" id="savePresetBtn">💾 Save Preset</button>
+                    <button class="preset-btn load-btn" id="loadPresetBtn">📁 Load Preset</button>
+                    <input type="file" id="presetFileInput" accept=".json" style="display: none;">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // Fluid Simulation Variables
+        let fluidRenderer, fluidScene, fluidCamera;
+        let mouseX = 0, mouseY = 0;
+        let isMouseDown = false;
+        let audioContext, analyser, dataArray;
+        let isAudioEnabled = false;
+        let isAudioPlaying = false;
+        let currentAudioSource = null;
+        let currentAudioBuffer = null;
+        let lowFreqIntensity = 0;
+        let midFreqIntensity = 0;
+        let highFreqIntensity = 0;
+        let rippleWaves = [];
+        let colorRipples = [];
+        let lastBassPeak = 0;
+        let lastMidPeak = 0;
+        let lastHighPeak = 0;
+        let frameCount = 0;
+        
+        // Turbulence Field System
+        let turbulenceField = null;
+        let turbulenceFieldSize = 64; // Resolution of turbulence field
+        let turbulenceTime = 0;
+        
+        // Preset System
+        let currentPreset = 'fluid';
+        let cameraAngle = 0;
+        let cameraRadius = 8;
+        let cameraHeight = 3;
+        
+
+        // Mountain Preset Settings
+        let mountainSettings = {
+            cameraRadius: 18.8,
+            cameraHeight: 7.9,
+            cameraSpeed: 0.001,
+            cameraAxis: 'z',
+            cameraDirection: 1,
+            maintainUpVector: true,
+            negateAxis: false,
+            gridScale: 1.0, // Scale factor for grid expansion
+            edgeFlattening: 0.3 // How much to flatten edge particles (0-1)
+        };
+
+        // GUI Control Variables
+        let guiSettings = {
+            // Physics
+            damping: 0.995,
+            springStrength: 0.03,
+            springDamping: 0.92,
+            boundaryDistance: 12,
+            
+            // Mouse Interaction
+            mouseForce: 0.06,
+            mouseInfluenceRadius: 1,
+            mouseForceMultiplier: 0.3,
+            
+            // Turbulence
+            noiseScale: 0.3,
+            timeScale: 0.5,
+            turbulenceStrength: 0.003,
+            
+            // Audio Ripples
+            bassThreshold: 0.2,
+            rippleForce: 0.008,
+            rippleWidth: 3,
+            maxRippleRadius: 80,
+            
+            // Color Effects
+            midThreshold: 0.05,
+            highThreshold: 0.02,
+            velocityThreshold: 0.001,
+            yellowIntensity: 3,
+            blueIntensity: 2,
+            
+            // Particles
+            particleSize: 0.02,
+            particleOpacity: 0.8,
+            gridSize: 200,
+            particleType: 'squares',
+            
+            // Colors & Background
+            backgroundColor: '#0a0f1c',
+            particleColor1: '#32BCFF',
+            particleColor2: '#1E3A8A',
+            particleColor3: '#3B82F6',
+            particleColor4: '#32BCFF',
+            yellowColor: '#FFFF33',
+            blueColor: '#00CCCC',
+            redColor: '#FF3319',
+            
+            // Frequency Band Power
+            lowFreqPower: 1.0,
+            midFreqPower: 1.0,
+            highFreqPower: 1.0,
+            lowFreqRange: 20,
+            midFreqRange: 50,
+            highFreqRange: 30
+        };
+
+        // GUI Functions
+        function initGUI() {
+            // Toggle GUI panel
+            const guiToggle = document.getElementById('guiToggle');
+            const guiPanel = document.getElementById('guiPanel');
+            
+            guiToggle.addEventListener('click', () => {
+                guiPanel.classList.toggle('hidden');
+                guiToggle.textContent = guiPanel.classList.contains('hidden') ? '⚙️ Settings' : '✖️ Close';
+            });
+
+            // Remove audio button
+            const removeAudioBtn = document.getElementById('removeAudioBtn');
+            removeAudioBtn.addEventListener('click', () => {
+                removeCurrentAudio();
+            });
+
+            const fullscreenToggle = document.getElementById('fullscreenToggle');
+            if (fullscreenToggle) {
+                fullscreenToggle.addEventListener('click', () => {
+                    toggleFullscreen();
+                });
+            }
+
+            // Initialize all sliders
+            initSliders();
+            initPresets();
+            initKeyboardControls();
+            initMountainControls();
+        }
+
+        function initKeyboardControls() {
+            document.addEventListener('keydown', (e) => {
+                // Press H to hide/show overlays
+                if (e.key.toLowerCase() === 'h') {
+                    document.body.classList.toggle('overlay-hidden');
+                }
+                
+                // Press G to toggle GUI panel
+                if (e.key.toLowerCase() === 'g') {
+                    const guiPanel = document.getElementById('guiPanel');
+                    const guiToggle = document.getElementById('guiToggle');
+                    guiPanel.classList.toggle('hidden');
+                    guiToggle.textContent = guiPanel.classList.contains('hidden') ? '⚙️ Settings' : '✖️ Close';
+                }
+                
+                // Press F to toggle fullscreen mode
+                if (e.key.toLowerCase() === 'f') {
+                    toggleFullscreen();
+                }
+
+                // Press P to play/pause audio
+                if (e.key.toLowerCase() === 'p') {
+                    toggleAudioPlayback();
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            const container = document.querySelector('.fluid-section');
+            if (!container) return;
+
+            if (!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement)) {
+                const request = container.requestFullscreen || container.webkitRequestFullscreen || container.mozRequestFullScreen || container.msRequestFullscreen;
+                if (request) {
+                    const result = request.call(container);
+                    if (result && typeof result.catch === 'function') {
+                        result.catch(err => console.warn('Unable to enter fullscreen:', err));
+                    }
+                }
+            } else {
+                const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+                if (exit) {
+                    const result = exit.call(document);
+                    if (result && typeof result.catch === 'function') {
+                        result.catch(err => console.warn('Unable to exit fullscreen:', err));
+                    }
+                }
+            }
+        }
+
+        function handleFullscreenChange() {
+            const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+            document.body.classList.toggle('fullscreen-active', isFullscreen);
+        }
+
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+        document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+        function initSliders() {
+            // Physics sliders
+            setupSlider('dampingSlider', 'dampingValue', 'damping');
+            setupSlider('springSlider', 'springValue', 'springStrength');
+            setupSlider('springDampingSlider', 'springDampingValue', 'springDamping');
+            setupSlider('boundarySlider', 'boundaryValue', 'boundaryDistance');
+            
+            // Mouse interaction sliders
+            setupSlider('mouseForceSlider', 'mouseForceValue', 'mouseForce');
+            setupSlider('mouseRadiusSlider', 'mouseRadiusValue', 'mouseInfluenceRadius');
+            setupSlider('mouseMultiplierSlider', 'mouseMultiplierValue', 'mouseForceMultiplier');
+            
+            // Turbulence sliders
+            setupSlider('noiseScaleSlider', 'noiseScaleValue', 'noiseScale');
+            setupSlider('timeScaleSlider', 'timeScaleValue', 'timeScale');
+            setupSlider('turbulenceStrengthSlider', 'turbulenceStrengthValue', 'turbulenceStrength');
+            
+            // Audio ripple sliders
+            setupSlider('bassThresholdSlider', 'bassThresholdValue', 'bassThreshold');
+            setupSlider('rippleForceSlider', 'rippleForceValue', 'rippleForce');
+            setupSlider('rippleWidthSlider', 'rippleWidthValue', 'rippleWidth');
+            setupSlider('maxRippleRadiusSlider', 'maxRippleRadiusValue', 'maxRippleRadius');
+            
+            // Color effect sliders
+            setupSlider('midThresholdSlider', 'midThresholdValue', 'midThreshold');
+            setupSlider('highThresholdSlider', 'highThresholdValue', 'highThreshold');
+            setupSlider('velocityThresholdSlider', 'velocityThresholdValue', 'velocityThreshold');
+            setupSlider('yellowIntensitySlider', 'yellowIntensityValue', 'yellowIntensity');
+            setupSlider('blueIntensitySlider', 'blueIntensityValue', 'blueIntensity');
+            
+            // Particle sliders
+            setupSlider('particleSizeSlider', 'particleSizeValue', 'particleSize');
+            setupSlider('particleOpacitySlider', 'particleOpacityValue', 'particleOpacity');
+            setupSlider('gridSizeSlider', 'gridSizeValue', 'gridSize');
+            
+            // Particle type dropdown
+            const particleTypeSelect = document.getElementById('particleTypeSelect');
+            particleTypeSelect.addEventListener('change', (e) => {
+                guiSettings.particleType = e.target.value;
+                recreateParticles();
+            });
+            
+            // Color pickers
+            setupColorPicker('backgroundColorPicker', 'backgroundColorValue', 'backgroundColor');
+            setupColorPicker('particleColor1Picker', 'particleColor1Value', 'particleColor1');
+            setupColorPicker('particleColor2Picker', 'particleColor2Value', 'particleColor2');
+            setupColorPicker('particleColor3Picker', 'particleColor3Value', 'particleColor3');
+            setupColorPicker('particleColor4Picker', 'particleColor4Value', 'particleColor4');
+            setupColorPicker('yellowColorPicker', 'yellowColorValue', 'yellowColor');
+            setupColorPicker('blueColorPicker', 'blueColorValue', 'blueColor');
+            setupColorPicker('redColorPicker', 'redColorValue', 'redColor');
+            
+            // Frequency band power sliders
+            setupSlider('lowFreqPowerSlider', 'lowFreqPowerValue', 'lowFreqPower');
+            setupSlider('midFreqPowerSlider', 'midFreqPowerValue', 'midFreqPower');
+            setupSlider('highFreqPowerSlider', 'highFreqPowerValue', 'highFreqPower');
+            setupSlider('lowFreqRangeSlider', 'lowFreqRangeValue', 'lowFreqRange', '%');
+            setupSlider('midFreqRangeSlider', 'midFreqRangeValue', 'midFreqRange', '%');
+            setupSlider('highFreqRangeSlider', 'highFreqRangeValue', 'highFreqRange', '%');
+        }
+
+        function setupSlider(sliderId, valueId, settingKey, suffix = '') {
+            const slider = document.getElementById(sliderId);
+            const valueDisplay = document.getElementById(valueId);
+            
+            // Create invisible input field
+            const inputField = document.createElement('input');
+            inputField.type = 'number';
+            inputField.className = 'invisible-input';
+            inputField.value = guiSettings[settingKey];
+            inputField.step = 'any';
+            
+            // Style the input to be invisible and positioned over the value display
+            inputField.style.cssText = `
+                position: absolute;
+                background: transparent;
+                border: none;
+                outline: none;
+                color: #32BCFF;
+                font-weight: bold;
+                font-size: 0.9em;
+                text-align: right;
+                width: 50px;
+                height: 20px;
+                padding: 0;
+                margin: 0;
+                z-index: 10;
+                right: 0;
+                top: 0;
+            `;
+            
+            // Insert the input field
+            valueDisplay.parentElement.style.position = 'relative';
+            valueDisplay.parentElement.appendChild(inputField);
+            
+            // Hide the original value display
+            valueDisplay.style.visibility = 'hidden';
+            
+            // Update input field when slider changes
+            slider.addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                guiSettings[settingKey] = value;
+                inputField.value = value.toFixed(3);
+                
+                console.log(`Fluid ${settingKey} changed to:`, value);
+                
+                // Update particle material if it's a visual property
+                if (settingKey === 'particleSize' || settingKey === 'particleOpacity') {
+                    updateParticleMaterial();
+                }
+                
+                // Recreate particles if grid size changes
+                if (settingKey === 'gridSize') {
+                    recreateParticles();
+                }
+                
+                // Update background if it's background color
+                if (settingKey === 'backgroundColor') {
+                    updateBackground();
+                }
+            });
+            
+            // Update slider and settings when input field changes
+            inputField.addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                if (!isNaN(value)) {
+                    guiSettings[settingKey] = value;
+                    
+                    // Update slider value, but don't constrain it to min/max
+                    // This allows values beyond the slider range
+                    slider.value = value;
+                    
+                    console.log(`Fluid ${settingKey} manually changed to:`, value);
+                    
+                    // Update particle material if it's a visual property
+                    if (settingKey === 'particleSize' || settingKey === 'particleOpacity') {
+                        updateParticleMaterial();
+                    }
+                    
+                    // Recreate particles if grid size changes
+                    if (settingKey === 'gridSize') {
+                        recreateParticles();
+                    }
+                    
+                    // Update background if it's background color
+                    if (settingKey === 'backgroundColor') {
+                        updateBackground();
+                    }
+                }
+            });
+            
+            // Handle Enter key to confirm input
+            inputField.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    inputField.blur();
+                }
+            });
+        }
+
+        function setupColorPicker(pickerId, valueId, settingKey) {
+            const picker = document.getElementById(pickerId);
+            const valueDisplay = document.getElementById(valueId);
+            
+            picker.addEventListener('input', (e) => {
+                const value = e.target.value;
+                guiSettings[settingKey] = value;
+                valueDisplay.textContent = value;
+                
+                // Update background if it's background color
+                if (settingKey === 'backgroundColor') {
+                    updateBackground();
+                }
+                
+                // Recreate particles if it's a particle color
+                if (settingKey.startsWith('particleColor')) {
+                    recreateParticles();
+                }
+            });
+        }
+
+        function updateParticleMaterial() {
+            if (fluidScene && fluidScene.userData && fluidScene.userData.material) {
+                // Update standard PointsMaterial properties
+                if (fluidScene.userData.material.size !== undefined) {
+                    fluidScene.userData.material.size = guiSettings.particleSize;
+                }
+                if (fluidScene.userData.material.opacity !== undefined) {
+                    fluidScene.userData.material.opacity = guiSettings.particleOpacity;
+                }
+                
+                // Update custom shader material uniforms
+                if (fluidScene.userData.material.uniforms) {
+                    if (fluidScene.userData.material.uniforms.pointSize) {
+                        fluidScene.userData.material.uniforms.pointSize.value = guiSettings.particleSize * 100.0;
+                    }
+                }
+            }
+        }
+
+        function updateBackground() {
+            document.body.style.background = guiSettings.backgroundColor;
+            const fluidSection = document.querySelector('.fluid-section');
+            if (fluidSection) {
+                fluidSection.style.background = guiSettings.backgroundColor;
+            }
+        }
+
+        function recreateParticles() {
+            console.log('recreateParticles called, currentPreset:', currentPreset);
+            if (fluidScene) {
+                // Clear existing particles
+                fluidScene.clear();
+                createSimpleParticles();
+                console.log('Particles recreated for preset:', currentPreset);
+            } else {
+                console.log('fluidScene not found!');
+            }
+        }
+
+        function initPresets() {
+            // Global preset event listeners
+            document.getElementById('fluidPreset').addEventListener('click', () => {
+                console.log('Fluid preset button clicked');
+                switchPreset('fluid');
+            });
+
+            document.getElementById('mountainPreset').addEventListener('click', () => {
+                console.log('Mountain preset button clicked');
+                switchPreset('mountain');
+            });
+
+            document.getElementById('calmPreset').addEventListener('click', () => {
+                applyPreset({
+                    damping: 0.995,
+                    springStrength: 0.05,
+                    springDamping: 0.95,
+                    mouseForce: 0.03,
+                    turbulenceStrength: 0.0003,
+                    bassThreshold: 0.3,
+                    rippleForce: 0.004,
+                    particleSize: 0.015,
+                    particleOpacity: 0.6
+                });
+            });
+
+            document.getElementById('energeticPreset').addEventListener('click', () => {
+                applyPreset({
+                    damping: 0.996,
+                    springStrength: 0.02,
+                    springDamping: 0.88,
+                    mouseForce: 0.1,
+                    turbulenceStrength: 0.0015,
+                    bassThreshold: 0.15,
+                    rippleForce: 0.012,
+                    particleSize: 0.025,
+                    particleOpacity: 0.9
+                });
+            });
+
+            document.getElementById('chaoticPreset').addEventListener('click', () => {
+                applyPreset({
+                    damping: 0.99,
+                    springStrength: 0.01,
+                    springDamping: 0.8,
+                    mouseForce: 0.15,
+                    turbulenceStrength: 0.003,
+                    bassThreshold: 0.1,
+                    rippleForce: 0.02,
+                    particleSize: 0.03,
+                    particleOpacity: 1.0
+                });
+            });
+
+            document.getElementById('minimalPreset').addEventListener('click', () => {
+                applyPreset({
+                    damping: 0.999,
+                    springStrength: 0.08,
+                    springDamping: 0.98,
+                    mouseForce: 0.02,
+                    turbulenceStrength: 0.0002,
+                    bassThreshold: 0.4,
+                    rippleForce: 0.002,
+                    particleSize: 0.01,
+                    particleOpacity: 0.4
+                });
+            });
+
+            document.getElementById('resetPreset').addEventListener('click', () => {
+                applyPreset({
+                    damping: 0.998,
+                    springStrength: 0.03,
+                    springDamping: 0.92,
+                    mouseForce: 0.06,
+                    mouseInfluenceRadius: 1,
+                    mouseForceMultiplier: 0.3,
+                    noiseScale: 0.3,
+                    timeScale: 0.5,
+                    turbulenceStrength: 0.0008,
+                    bassThreshold: 0.2,
+                    rippleForce: 0.008,
+                    rippleWidth: 3,
+                    maxRippleRadius: 80,
+                    midThreshold: 0.05,
+                    highThreshold: 0.02,
+                    velocityThreshold: 0.001,
+                    yellowIntensity: 3,
+                    blueIntensity: 2,
+                    particleSize: 0.02,
+                    particleOpacity: 0.8,
+                    gridSize: 200
+                });
+            });
+
+            document.getElementById('randomPreset').addEventListener('click', () => {
+                applyPreset({
+                    damping: 0.95 + Math.random() * 0.04,
+                    springStrength: 0.01 + Math.random() * 0.08,
+                    springDamping: 0.8 + Math.random() * 0.18,
+                    mouseForce: 0.02 + Math.random() * 0.15,
+                    mouseInfluenceRadius: 0.5 + Math.random() * 2.5,
+                    mouseForceMultiplier: 0.1 + Math.random() * 0.8,
+                    noiseScale: 0.1 + Math.random() * 0.8,
+                    timeScale: 0.1 + Math.random() * 1.8,
+                    turbulenceStrength: 0.0001 + Math.random() * 0.009,
+                    bassThreshold: 0.05 + Math.random() * 0.4,
+                    rippleForce: 0.002 + Math.random() * 0.016,
+                    rippleWidth: 1 + Math.random() * 4,
+                    maxRippleRadius: 20 + Math.random() * 60,
+                    midThreshold: 0.01 + Math.random() * 0.18,
+                    highThreshold: 0.005 + Math.random() * 0.09,
+                    velocityThreshold: 0.0001 + Math.random() * 0.009,
+                    yellowIntensity: 1 + Math.random() * 4,
+                    blueIntensity: 1 + Math.random() * 4,
+                    particleSize: 0.005 + Math.random() * 0.09,
+                    particleOpacity: 0.2 + Math.random() * 0.7,
+                    gridSize: 100 + Math.random() * 400
+                });
+            });
+
+            // Save Preset functionality
+            document.getElementById('savePresetBtn').addEventListener('click', () => {
+                savePreset();
+            });
+
+            // Load Preset functionality
+            document.getElementById('loadPresetBtn').addEventListener('click', () => {
+                document.getElementById('presetFileInput').click();
+            });
+
+            document.getElementById('presetFileInput').addEventListener('change', (event) => {
+                loadPreset(event);
+            });
+        }
+
+        function applyPreset(preset) {
+            Object.keys(preset).forEach(key => {
+                guiSettings[key] = preset[key];
+                
+                // Update slider values
+                const slider = document.getElementById(key + 'Slider');
+                const valueDisplay = document.getElementById(key + 'Value');
+                
+                if (slider && valueDisplay) {
+                    slider.value = preset[key];
+                    valueDisplay.textContent = preset[key].toFixed(3);
+                }
+            });
+            
+            // Update particle material and recreate if needed
+            updateParticleMaterial();
+            if (preset.gridSize !== undefined) {
+                recreateParticles();
+            }
+        }
+
+        function switchPreset(preset) {
+            console.log('switchPreset called with:', preset);
+            currentPreset = preset;
+            
+            // Update button states
+            document.querySelectorAll('.global-preset-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(preset + 'Preset').classList.add('active');
+            
+            // Show/hide mountain controls
+            const mountainControls = document.getElementById('mountainControls');
+            if (preset === 'mountain') {
+                mountainControls.style.display = 'block';
+                console.log('Mountain controls shown');
+            } else {
+                mountainControls.style.display = 'none';
+                console.log('Mountain controls hidden');
+            }
+            
+            // Recreate particles with new preset
+            console.log('Recreating particles for preset:', preset);
+            recreateParticles();
+            
+            // Show notification
+            const presetName = preset.charAt(0).toUpperCase() + preset.slice(1);
+            showNotification(`${presetName} preset activated`, 'success');
+            console.log('Preset switch completed:', preset);
+        }
+
+        function savePreset() {
+            const presetName = document.getElementById('presetNameInput').value.trim();
+            if (!presetName) {
+                alert('Please enter a preset name');
+                return;
+            }
+
+            // Create preset object with current settings
+            const preset = {
+                name: presetName,
+                timestamp: new Date().toISOString(),
+                version: '1.0',
+                settings: { ...guiSettings }
+            };
+
+            // Create and download JSON file
+            const dataStr = JSON.stringify(preset, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `fluid-preset-${presetName.replace(/[^a-zA-Z0-9]/g, '-')}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            // Clear the input
+            document.getElementById('presetNameInput').value = '';
+            
+            // Show success message
+            showNotification(`Preset "${presetName}" saved successfully!`, 'success');
+        }
+
+        function loadPreset(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.json')) {
+                showNotification('Please select a valid JSON preset file', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const preset = JSON.parse(e.target.result);
+                    
+                    // Validate preset structure
+                    if (!preset.settings || typeof preset.settings !== 'object') {
+                        throw new Error('Invalid preset format: missing settings');
+                    }
+
+                    // Apply the preset
+                    applyPreset(preset.settings);
+                    
+                    // Show success message
+                    const presetName = preset.name || 'Unknown';
+                    showNotification(`Preset "${presetName}" loaded successfully!`, 'success');
+                    
+                } catch (error) {
+                    console.error('Error loading preset:', error);
+                    showNotification('Error loading preset: ' + error.message, 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+            
+            // Clear the file input
+            event.target.value = '';
+        }
+
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? 'rgba(34, 197, 94, 0.9)' : type === 'error' ? 'rgba(239, 68, 68, 0.9)' : 'rgba(50, 188, 255, 0.9)'};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                font-size: 14px;
+                font-weight: 500;
+                z-index: 1000;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+                transform: translateX(100%);
+                transition: transform 0.3s ease;
+            `;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 10);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+
+        function initMountainControls() {
+            // Mountain camera controls - these affect the camera directly
+            setupMountainSlider('mountainRadiusSlider', 'mountainRadiusValue', 'cameraRadius');
+            setupMountainSlider('mountainHeightSlider', 'mountainHeightValue', 'cameraHeight');
+            setupMountainSlider('mountainSpeedSlider', 'mountainSpeedValue', 'cameraSpeed');
+            setupMountainSlider('gridScaleSlider', 'gridScaleValue', 'gridScale');
+            setupMountainSlider('edgeFlatteningSlider', 'edgeFlatteningValue', 'edgeFlattening');
+        }
+
+        function setupMountainSlider(sliderId, valueId, property) {
+            const slider = document.getElementById(sliderId);
+            const valueDisplay = document.getElementById(valueId);
+            
+            slider.addEventListener('input', () => {
+                const value = parseFloat(slider.value);
+                mountainSettings[property] = value;
+                valueDisplay.textContent = value.toFixed(3);
+                
+                console.log(`Mountain ${property} changed to:`, value);
+                
+                // Recreate particles if it's a transform setting
+                if (property === 'gridScale' || property === 'edgeFlattening') {
+                    recreateParticles();
+                }
+                
+                // Camera controls take effect immediately (no need to recreate particles)
+                // The camera position is updated in the animateFluid function
+            });
+        }
+
+        function initFluidSimulation() {
+            const canvas = document.getElementById('fluid-canvas');
+            if (!canvas) {
+                console.error('Fluid canvas not found');
+                return;
+            }
+            console.log('Initializing fluid simulation...');
+
+            // Scene setup
+            fluidScene = new THREE.Scene();
+            fluidCamera = new THREE.PerspectiveCamera(75, canvas.offsetWidth / canvas.offsetHeight, 0.1, 1000);
+            fluidCamera.position.z = 5;
+
+            fluidRenderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            fluidRenderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+            fluidRenderer.setPixelRatio(window.devicePixelRatio);
+            fluidRenderer.setClearColor(0x000000, 0); // Transparent background
+
+            createSimpleParticles(); // Using simple particles due to shader error
+
+            // Event listeners
+            canvas.addEventListener('mousemove', onMouseMove);
+            canvas.addEventListener('mousedown', onMouseDown);
+            canvas.addEventListener('mouseup', onMouseUp);
+            canvas.addEventListener('mouseleave', onMouseUp);
+            canvas.addEventListener('touchmove', onTouchMove);
+            canvas.addEventListener('touchstart', onTouchStart);
+            canvas.addEventListener('touchend', onTouchEnd);
+
+            // Start animation
+            // Initialize audio
+            initAudio();
+            
+            // Create file input for audio upload
+            const fileInput = createFileInput();
+            
+            // Add click-to-upload functionality
+            canvas.addEventListener('click', function(e) {
+                e.preventDefault();
+                fileInput.click();
+            });
+            
+            // Add visual feedback for upload area
+            canvas.style.cursor = 'pointer';
+            canvas.title = 'Click to upload audio file';
+            
+            animateFluid();
+            console.log('Fluid simulation initialized - click to upload audio');
+        }
+
+        function createCustomParticleMaterial() {
+            const particleType = guiSettings.particleType;
+            
+            // Vertex shader
+            const vertexShader = `
+                uniform float pointSize;
+                attribute float particleType;
+                attribute float randomValue;
+                varying float vParticleType;
+                varying float vRandomValue;
+                varying vec3 vColor;
+                
+                void main() {
+                    vParticleType = particleType;
+                    vRandomValue = randomValue;
+                    vColor = color;
+                    
+                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                    gl_Position = projectionMatrix * mvPosition;
+                    gl_PointSize = pointSize * (300.0 / -mvPosition.z);
+                }
+            `;
+            
+            // Fragment shader
+            const fragmentShader = `
+                uniform float time;
+                varying float vParticleType;
+                varying float vRandomValue;
+                varying vec3 vColor;
+                
+                // Random glyphs for matrix effect
+                const float[16] glyphs = float[16](
+                    0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0,
+                    8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0
+                );
+                
+                // Matrix characters (0s and 1s)
+                const float[2] matrixChars = float[2](0.0, 1.0);
+                
+                // Random glyphs for matrix effect
+                const float[32] randomGlyphs = float[32](
+                    65.0, 66.0, 67.0, 68.0, 69.0, 70.0, 71.0, 72.0,
+                    73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 79.0, 80.0,
+                    81.0, 82.0, 83.0, 84.0, 85.0, 86.0, 87.0, 88.0,
+                    89.0, 90.0, 97.0, 98.0, 99.0, 100.0, 101.0, 102.0
+                );
+                
+                float random(float seed) {
+                    return fract(sin(seed * 12.9898) * 43758.5453);
+                }
+                
+                void main() {
+                    vec2 center = gl_PointCoord - vec2(0.5);
+                    float dist = length(center);
+                    
+                    if (dist > 0.5) discard;
+                    
+                    vec4 finalColor = vec4(vColor, 1.0);
+                    
+                    if (vParticleType < 0.5) {
+                        // Crosses - more defined cross pattern
+                        float crossSize = 0.4;
+                        float crossThickness = 0.08;
+                        float cross1 = step(abs(center.x), crossThickness) * step(abs(center.y), crossSize);
+                        float cross2 = step(abs(center.y), crossThickness) * step(abs(center.x), crossSize);
+                        float cross = max(cross1, cross2);
+                        finalColor.a = cross;
+                    } else if (vParticleType < 1.5) {
+                        // Random glyphs - create a more matrix-like effect
+                        float glyphIndex = random(vRandomValue + time * 0.2) * 32.0;
+                        float glyph = randomGlyphs[int(glyphIndex)];
+                        
+                        // Create a more defined character pattern
+                        vec2 charPos = (center + 0.5) * 8.0; // Scale up for pixelation
+                        charPos = floor(charPos) / 8.0; // Pixelate
+                        
+                        // Create a simple character pattern based on glyph
+                        float char = 0.0;
+                        if (glyph < 16.0) {
+                            // Letters A-P
+                            char = step(0.1, charPos.x) * step(0.1, charPos.y) * 
+                                   step(charPos.x, 0.9) * step(charPos.y, 0.9);
+                        } else {
+                            // Letters Q-Z and a-f
+                            char = step(0.2, charPos.x) * step(0.2, charPos.y) * 
+                                   step(charPos.x, 0.8) * step(charPos.y, 0.8);
+                        }
+                        finalColor.a = char;
+                    } else if (vParticleType < 2.5) {
+                        // Matrix numbers (0s and 1s) - create distinct 0 and 1 patterns
+                        float matrixIndex = random(vRandomValue + time * 0.1) * 2.0;
+                        float matrixChar = matrixChars[int(matrixIndex)];
+                        
+                        vec2 charPos = (center + 0.5) * 6.0; // Scale for pixelation
+                        charPos = floor(charPos) / 6.0; // Pixelate
+                        
+                        float char = 0.0;
+                        if (matrixChar < 0.5) {
+                            // Draw "0" - hollow circle/square
+                            float outer = step(0.1, charPos.x) * step(0.1, charPos.y) * 
+                                         step(charPos.x, 0.9) * step(charPos.y, 0.9);
+                            float inner = step(0.3, charPos.x) * step(0.3, charPos.y) * 
+                                         step(charPos.x, 0.7) * step(charPos.y, 0.7);
+                            char = outer - inner;
+                        } else {
+                            // Draw "1" - vertical line
+                            char = step(0.4, charPos.x) * step(0.1, charPos.y) * 
+                                   step(charPos.x, 0.6) * step(charPos.y, 0.9);
+                        }
+                        finalColor.a = char;
+                    } else {
+                        // Default squares
+                        finalColor.a = 1.0;
+                    }
+                    
+                    gl_FragColor = finalColor;
+                }
+            `;
+            
+            // Create geometry attributes for particle type and random values
+            const gridSize = guiSettings.gridSize;
+            const particleCount = gridSize * gridSize;
+            const particleTypes = new Float32Array(particleCount);
+            const randomValues = new Float32Array(particleCount);
+            
+            for (let i = 0; i < particleCount; i++) {
+                particleTypes[i] = getParticleTypeValue(particleType);
+                randomValues[i] = Math.random();
+            }
+            
+            // Create shader material
+            const material = new THREE.ShaderMaterial({
+                vertexShader: vertexShader,
+                fragmentShader: fragmentShader,
+                uniforms: {
+                    time: { value: 0.0 },
+                    pointSize: { value: guiSettings.particleSize * 100.0 }
+                },
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                vertexColors: true
+            });
+            
+            return { material, particleTypes, randomValues };
+        }
+        
+        function getParticleTypeValue(type) {
+            switch(type) {
+                case 'crosses': return 0.0;
+                case 'random-glyphs': return 1.0;
+                case 'matrix-numbers': return 2.0;
+                default: return 3.0;
+            }
+        }
+
+        function initializeTurbulenceField() {
+            const fieldSize = turbulenceFieldSize;
+            turbulenceField = {
+                x: new Float32Array(fieldSize * fieldSize),
+                y: new Float32Array(fieldSize * fieldSize),
+                z: new Float32Array(fieldSize * fieldSize)
+            };
+            
+            // Initialize with random values
+            for (let i = 0; i < fieldSize * fieldSize; i++) {
+                turbulenceField.x[i] = (Math.random() - 0.5) * 2;
+                turbulenceField.y[i] = (Math.random() - 0.5) * 2;
+                turbulenceField.z[i] = (Math.random() - 0.5) * 2;
+            }
+        }
+
+        function updateTurbulenceField() {
+            if (!turbulenceField) return;
+            
+            const fieldSize = turbulenceFieldSize;
+            const time = turbulenceTime;
+            const timeScale = guiSettings.timeScale;
+            const noiseScale = guiSettings.noiseScale;
+            
+            // Evolve the turbulence field using Perlin-like noise
+            for (let y = 0; y < fieldSize; y++) {
+                for (let x = 0; x < fieldSize; x++) {
+                    const index = y * fieldSize + x;
+                    
+                    // Convert grid coordinates to world coordinates
+                    const worldX = (x / fieldSize - 0.5) * 20;
+                    const worldY = (y / fieldSize - 0.5) * 20;
+                    
+                    // Multi-layered noise for complex, evolving patterns
+                    const noiseX = 
+                        Math.sin(time * timeScale + worldX * noiseScale) * 0.4 +
+                        Math.sin(time * timeScale * 1.3 + worldY * noiseScale * 0.7) * 0.3 +
+                        Math.sin(time * timeScale * 0.7 + (worldX + worldY) * noiseScale * 0.5) * 0.2 +
+                        Math.sin(time * timeScale * 2.1 + (x + y) * 0.1) * 0.1;
+                        
+                    const noiseY = 
+                        Math.cos(time * timeScale * 1.1 + worldY * noiseScale) * 0.4 +
+                        Math.cos(time * timeScale * 0.9 + worldX * noiseScale * 0.7) * 0.3 +
+                        Math.cos(time * timeScale * 1.7 + (worldX - worldY) * noiseScale * 0.5) * 0.2 +
+                        Math.cos(time * timeScale * 0.5 + (x - y) * 0.1) * 0.1;
+                        
+                    const noiseZ = 
+                        Math.sin(time * timeScale * 0.8 + (worldX + worldY) * noiseScale * 0.3) * 0.2 +
+                        Math.cos(time * timeScale * 1.2 + (worldX - worldY) * noiseScale * 0.2) * 0.1;
+                    
+                    // Smooth evolution by blending with previous values
+                    const blendFactor = 0.1;
+                    turbulenceField.x[index] = turbulenceField.x[index] * (1 - blendFactor) + noiseX * blendFactor;
+                    turbulenceField.y[index] = turbulenceField.y[index] * (1 - blendFactor) + noiseY * blendFactor;
+                    turbulenceField.z[index] = turbulenceField.z[index] * (1 - blendFactor) + noiseZ * blendFactor;
+                }
+            }
+            
+            turbulenceTime += 0.01;
+        }
+
+        function getTurbulenceAtPosition(x, y, z) {
+            if (!turbulenceField) return { x: 0, y: 0, z: 0 };
+            
+            const fieldSize = turbulenceFieldSize;
+            
+            // Convert world coordinates to field coordinates
+            const fieldX = ((x + 10) / 20) * fieldSize;
+            const fieldY = ((y + 10) / 20) * fieldSize;
+            
+            // Clamp to field bounds
+            const clampedX = Math.max(0, Math.min(fieldSize - 1, fieldX));
+            const clampedY = Math.max(0, Math.min(fieldSize - 1, fieldY));
+            
+            // Get integer coordinates for sampling
+            const x0 = Math.floor(clampedX);
+            const y0 = Math.floor(clampedY);
+            const x1 = Math.min(fieldSize - 1, x0 + 1);
+            const y1 = Math.min(fieldSize - 1, y0 + 1);
+            
+            // Bilinear interpolation
+            const fx = clampedX - x0;
+            const fy = clampedY - y0;
+            
+            const index00 = y0 * fieldSize + x0;
+            const index01 = y0 * fieldSize + x1;
+            const index10 = y1 * fieldSize + x0;
+            const index11 = y1 * fieldSize + x1;
+            
+            const turbulenceX = 
+                turbulenceField.x[index00] * (1 - fx) * (1 - fy) +
+                turbulenceField.x[index01] * fx * (1 - fy) +
+                turbulenceField.x[index10] * (1 - fx) * fy +
+                turbulenceField.x[index11] * fx * fy;
+                
+            const turbulenceY = 
+                turbulenceField.y[index00] * (1 - fx) * (1 - fy) +
+                turbulenceField.y[index01] * fx * (1 - fy) +
+                turbulenceField.y[index10] * (1 - fx) * fy +
+                turbulenceField.y[index11] * fx * fy;
+                
+            const turbulenceZ = 
+                turbulenceField.z[index00] * (1 - fx) * (1 - fy) +
+                turbulenceField.z[index01] * fx * (1 - fy) +
+                turbulenceField.z[index10] * (1 - fx) * fy +
+                turbulenceField.z[index11] * fx * fy;
+            
+            return {
+                x: turbulenceX * guiSettings.turbulenceStrength,
+                y: turbulenceY * guiSettings.turbulenceStrength,
+                z: turbulenceZ * guiSettings.turbulenceStrength * 0.5
+            };
+        }
+
+        function createSimpleParticles() {
+            console.log(`Creating ${currentPreset} particles...`);
+            
+            // Initialize turbulence field
+            initializeTurbulenceField();
+            
+            // Create a grid of particles
+            const gridSize = guiSettings.gridSize;
+            const particleCount = gridSize * gridSize;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            const velocities = new Float32Array(particleCount * 3);
+            const originalPositions = new Float32Array(particleCount * 3);
+            const originalColors = new Float32Array(particleCount * 3);
+
+            // Dynamic color scheme from GUI settings
+            const siteColors = [
+                new THREE.Color(guiSettings.particleColor1),
+                new THREE.Color(guiSettings.particleColor2),
+                new THREE.Color(guiSettings.particleColor3),
+                new THREE.Color(guiSettings.particleColor4),
+                new THREE.Color(guiSettings.particleColor1), // Duplicate for more variety
+                new THREE.Color(guiSettings.particleColor2), // Duplicate for more variety
+            ];
+
+            // Create grid arrangement based on preset
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    const index = (i * gridSize + j) * 3;
+                    
+                    let x, y, z;
+                    
+                    if (currentPreset === 'mountain') {
+                        // Mountain preset: 3D distribution with height variation
+                        const centerX = 0;
+                        const centerY = 0;
+                        const baseDistance = Math.sqrt(
+                            Math.pow((i / gridSize - 0.5) * 20, 2) + 
+                            Math.pow((j / gridSize - 0.5) * 20, 2)
+                        );
+                        
+                        // Apply grid scale for expansion without more particles
+                        const scaledDistance = baseDistance * mountainSettings.gridScale;
+                        
+                        // Base positions with scaling
+                        x = (i / gridSize - 0.5) * 20 * mountainSettings.gridScale;
+                        y = (j / gridSize - 0.5) * 20 * mountainSettings.gridScale;
+                        
+                        // Add height based on distance from center (mountain effect)
+                        const maxDistance = Math.sqrt(2) * 10 * mountainSettings.gridScale; // Diagonal distance
+                        const heightFactor = 1 - (scaledDistance / maxDistance);
+                        
+                        // Apply edge flattening
+                        const edgeFlattening = mountainSettings.edgeFlattening;
+                        const flattenedHeightFactor = heightFactor * (1 - edgeFlattening) + edgeFlattening * Math.max(0, 1 - scaledDistance / (maxDistance * 0.7));
+                        
+                        z = flattenedHeightFactor * 8 + (Math.random() - 0.5) * 2; // Random height variation
+                    } else {
+                        // Fluid preset: flat plane
+                        x = (i / gridSize - 0.5) * 20;
+                        y = (j / gridSize - 0.5) * 20;
+                        z = 0;
+                    }
+                    
+                    positions[index] = x;
+                    positions[index + 1] = y;
+                    positions[index + 2] = z;
+                    
+                    // Store original positions
+                    originalPositions[index] = x;
+                    originalPositions[index + 1] = y;
+                    originalPositions[index + 2] = z;
+                    
+                    // Initialize with zero velocity for calm start
+                    velocities[index] = 0;
+                    velocities[index + 1] = 0;
+                    velocities[index + 2] = 0;
+                    
+                    // Random color from blue palette
+                    const colorIndex = Math.floor(Math.random() * siteColors.length);
+                    const color = siteColors[colorIndex];
+                    colors[index] = color.r;
+                    colors[index + 1] = color.g;
+                    colors[index + 2] = color.b;
+                    
+                    // Store original colors for velocity-based glow effect
+                    originalColors[index] = color.r;
+                    originalColors[index + 1] = color.g;
+                    originalColors[index + 2] = color.b;
+                }
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            // Create material based on particle type
+            let material, particleTypes, randomValues;
+            if (guiSettings.particleType === 'squares') {
+                // Default square particles
+                material = new THREE.PointsMaterial({
+                    size: guiSettings.particleSize,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: guiSettings.particleOpacity,
+                    blending: THREE.AdditiveBlending,
+                    sizeAttenuation: true
+                });
+            } else {
+                // Custom shader material for other particle types
+                const customMaterial = createCustomParticleMaterial();
+                material = customMaterial.material;
+                particleTypes = customMaterial.particleTypes;
+                randomValues = customMaterial.randomValues;
+                
+                // Add custom attributes to geometry
+                geometry.setAttribute('particleType', new THREE.BufferAttribute(particleTypes, 1));
+                geometry.setAttribute('randomValue', new THREE.BufferAttribute(randomValues, 1));
+            }
+
+            const particles = new THREE.Points(geometry, material);
+            fluidScene.add(particles);
+
+            // Store reference for animation
+            fluidScene.userData = { 
+                particles, 
+                material, 
+                simple: true, 
+                positions, 
+                colors,
+                velocities,
+                originalPositions,
+                originalColors,
+                gridSize
+            };
+        }
+
+        function animateFluid() {
+            requestAnimationFrame(animateFluid);
+            frameCount++;
+            
+            // Update shader time uniform for animated particle types
+            if (fluidScene && fluidScene.userData && fluidScene.userData.material && fluidScene.userData.material.uniforms && fluidScene.userData.material.uniforms.time) {
+                fluidScene.userData.material.uniforms.time.value = Date.now() * 0.001;
+            }
+            
+            // Analyze audio frequencies
+            analyzeAudio();
+            
+            // Update ripple waves
+            updateRippleWaves();
+            
+            // Update color ripples
+            updateColorRipples();
+            
+            // Update turbulence field
+            updateTurbulenceField();
+            
+            if (fluidScene && fluidScene.userData) {
+                const { material, simple, positions, colors, velocities, particles, originalPositions, originalColors, gridSize } = fluidScene.userData;
+                
+                if (simple && positions && velocities) {
+                    const time = Date.now() * 0.00001;
+                    
+                    for (let i = 0; i < positions.length; i += 3) {
+                        const i3 = i / 3;
+                        const gridX = Math.floor(i3 / gridSize);
+                        const gridY = i3 % gridSize;
+                        
+                        // Get original position for stable turbulence
+                        const origX = originalPositions[i];
+                        const origY = originalPositions[i + 1];
+                        const origZ = originalPositions[i + 2];
+                        
+                        
+                        // Ripple wave effects (speaker-like sound waves)
+                        if (isAudioEnabled) {
+                            const rippleEffect = getRippleEffect(positions[i], positions[i + 1]);
+                            
+                            if (rippleEffect > 0) {
+                                // Calculate direction from center to particle for outward movement
+                                const centerX = 0;
+                                const centerY = 0;
+                                const dx = positions[i] - centerX;
+                                const dy = positions[i + 1] - centerY;
+                                const distance = Math.sqrt(dx * dx + dy * dy);
+                                
+                                if (distance > 0) {
+                                    // Normalize direction vector
+                                    const dirX = dx / distance;
+                                    const dirY = dy / distance;
+                                    
+                                    // Apply ripple force outward from center - more intense
+                                    const rippleForce = rippleEffect * guiSettings.rippleForce;
+                                    velocities[i] += dirX * rippleForce;
+                                    velocities[i + 1] += dirY * rippleForce;
+                                    velocities[i + 2] += rippleEffect * guiSettings.rippleForce * 0.25;
+                                }
+                            }
+                        }
+                        
+                        // Check if particle is being affected by mouse interaction
+                        const mouseXWorld = mouseX * 20;
+                        const mouseYWorld = mouseY * 20;
+                        const mouseDx = mouseXWorld - positions[i];
+                        const mouseDy = mouseYWorld - positions[i + 1];
+                        const mouseDistance = Math.sqrt(mouseDx * mouseDx + mouseDy * mouseDy);
+                        const mouseInfluenceRadius = guiSettings.mouseInfluenceRadius;
+                        
+                        // Only apply spring-back if particle is NOT being influenced by mouse
+                        if (mouseDistance > mouseInfluenceRadius) {
+                            // Gentle spring-back effect: particles return to original positions but allow turbulence
+                            const springStrength = guiSettings.springStrength * 0.3; // Reduced spring strength
+                            const springDamping = guiSettings.springDamping;
+                            
+                            // Calculate distance from original position
+                            const originalX = originalPositions[i];
+                            const originalY = originalPositions[i + 1];
+                            const originalZ = originalPositions[i + 2];
+                            
+                            const displacementX = originalX - positions[i];
+                            const displacementY = originalY - positions[i + 1];
+                            const displacementZ = originalZ - positions[i + 2];
+                            
+                            // Only apply spring force if displacement is significant (allow small turbulence movements)
+                            const displacementMagnitude = Math.sqrt(displacementX * displacementX + displacementY * displacementY + displacementZ * displacementZ);
+                            if (displacementMagnitude > 0.5) { // Only spring back if particle has moved significantly
+                                // Apply gentle spring force to return to original position
+                                velocities[i] += displacementX * springStrength;
+                                velocities[i + 1] += displacementY * springStrength;
+                                velocities[i + 2] += displacementZ * springStrength * 0.5; // Less Z movement
+                            }
+                            
+                            // Apply lighter damping to preserve turbulence movement
+                            velocities[i] *= springDamping * 0.95; // Reduced damping
+                            velocities[i + 1] *= springDamping * 0.95;
+                            velocities[i + 2] *= springDamping * 0.95;
+                        }
+                        
+                        // Mouse force interaction (repulsion/attraction based on distance)
+                        const dx = mouseXWorld - positions[i];
+                        const dy = mouseYWorld - positions[i + 1];
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance > 0.1) {
+                            // Force decreases with distance squared - much gentler
+                            const force = guiSettings.mouseForce / (distance * distance + 0.5);
+                            const forceX = (dx / distance) * force;
+                            const forceY = (dy / distance) * force;
+                            
+                            // Apply gentle force to velocity
+                            velocities[i] += forceX * guiSettings.mouseForceMultiplier;
+                            velocities[i + 1] += forceY * guiSettings.mouseForceMultiplier;
+                        }
+                        
+                        // Apply velocities to positions
+                        positions[i] += velocities[i];
+                        positions[i + 1] += velocities[i + 1];
+                        positions[i + 2] += velocities[i + 2];
+                        
+                        // Apply turbulence field as final auxiliary motion
+                        const turbulence = getTurbulenceAtPosition(positions[i], positions[i + 1], positions[i + 2]);
+                        positions[i] += turbulence.x;
+                        positions[i + 1] += turbulence.y;
+                        positions[i + 2] += turbulence.z;
+                        
+                        // Reduced damping for more dynamic movement
+                        velocities[i] *= guiSettings.damping;
+                        velocities[i + 1] *= guiSettings.damping;
+                        velocities[i + 2] *= guiSettings.damping;
+                        
+                        // Soft boundary constraints
+                        const maxDistance = guiSettings.boundaryDistance;
+                        const centerX = originalPositions[i];
+                        const centerY = originalPositions[i + 1];
+                        const centerZ = originalPositions[i + 2];
+                        
+                        const distFromCenter = Math.sqrt(
+                            (positions[i] - centerX) ** 2 + 
+                            (positions[i + 1] - centerY) ** 2 + 
+                            (positions[i + 2] - centerZ) ** 2
+                        );
+                        
+                        if (distFromCenter > maxDistance) {
+                            const pullBack = 0.02;
+                            positions[i] += (centerX - positions[i]) * pullBack;
+                            positions[i + 1] += (centerY - positions[i + 1]) * pullBack;
+                            positions[i + 2] += (centerZ - positions[i + 2]) * pullBack;
+                        }
+                        
+                        // Velocity-based red glow effect
+                        const velocityMagnitude = Math.sqrt(
+                            velocities[i] ** 6 + 
+                            velocities[i + 1] ** 2 + 
+                            velocities[i + 2] ** 2
+                        );
+                        
+                        // Threshold for red glow (adjust this value to control sensitivity)
+                        const velocityThreshold = guiSettings.velocityThreshold;
+                        const maxVelocity = 0.05;
+                        
+                        let glowIntensity = 0;
+                        if (velocityMagnitude > velocityThreshold) {
+                            // Calculate glow intensity (0 to 1)
+                            glowIntensity = Math.min((velocityMagnitude - velocityThreshold) / (maxVelocity - velocityThreshold), 1);
+                        }
+                        
+                        // Color ripple effects - expanding color waves from center
+                        const colorRippleEffect = getColorRippleEffect(positions[i], positions[i + 1]);
+                        
+                        // Apply yellow color ripple effect
+                        if (colorRippleEffect.yellowEffect > 0) {
+                            const originalR = originalColors[i];
+                            const originalG = originalColors[i + 1];
+                            const originalB = originalColors[i + 2];
+                            
+                            // Yellow color from GUI settings
+                            const yellowColor = new THREE.Color(guiSettings.yellowColor);
+                            const yellowR = yellowColor.r;
+                            const yellowG = yellowColor.g;
+                            const yellowB = yellowColor.b;
+                            
+                            // Blend original color with yellow based on ripple effect
+                            const yellowIntensity = Math.min(colorRippleEffect.yellowEffect, 1);
+                            colors[i] = originalR + (yellowR - originalR) * yellowIntensity;
+                            colors[i + 1] = originalG + (yellowG - originalG) * yellowIntensity;
+                            colors[i + 2] = originalB + (yellowB - originalB) * yellowIntensity;
+                        }
+                        
+                        // Apply blue color ripple effect for high frequencies (snares)
+                        if (colorRippleEffect.blueEffect > 0) {
+                            const originalR = originalColors[i];
+                            const originalG = originalColors[i + 1];
+                            const originalB = originalColors[i + 2];
+                            
+                            // Blue color from GUI settings
+                            const blueColor = new THREE.Color(guiSettings.blueColor);
+                            const blueR = blueColor.r;
+                            const blueG = blueColor.g;
+                            const blueB = blueColor.b;
+                            
+                            // Blend original color with bright teal based on ripple effect - much stronger
+                            const blueIntensity = Math.min(colorRippleEffect.blueEffect * 2, 1); // 2x stronger
+                            colors[i] = originalR + (blueR - originalR) * blueIntensity;
+                            colors[i + 1] = originalG + (blueG - originalG) * blueIntensity;
+                            colors[i + 2] = originalB + (blueB - originalB) * blueIntensity;
+                        }
+                        
+                        // Apply red color ripple effect (velocity-based)
+                        if (colorRippleEffect.redEffect > 0) {
+                            const redIntensity = Math.min(colorRippleEffect.redEffect, 1);
+                            glowIntensity += redIntensity;
+                        }
+                        
+                        if (glowIntensity > 0) {
+                            // Mix original blue color with red based on velocity and audio
+                            const originalR = originalColors[i];
+                            const originalG = originalColors[i + 1];
+                            const originalB = originalColors[i + 2];
+                            
+                            // Red glow color from GUI settings
+                            const redColor = new THREE.Color(guiSettings.redColor);
+                            const redR = redColor.r;
+                            const redG = redColor.g;
+                            const redB = redColor.b;
+                            
+                            // Blend original color with red glow
+                            colors[i] = originalR + (redR - originalR) * Math.min(glowIntensity, 1);
+                            colors[i + 1] = originalG + (redG - originalG) * Math.min(glowIntensity, 1);
+                            colors[i + 2] = originalB + (redB - originalB) * Math.min(glowIntensity, 1);
+                        } else {
+                            // Reset to original color when velocity is low
+                            colors[i] = originalColors[i];
+                            colors[i + 1] = originalColors[i + 1];
+                            colors[i + 2] = originalColors[i + 2];
+                        }
+                    }
+                    
+                    // Update geometry
+                    particles.geometry.attributes.position.needsUpdate = true;
+                    particles.geometry.attributes.color.needsUpdate = true;
+                }
+            }
+            
+            // Update camera position for Mountain preset
+            if (currentPreset === 'mountain') {
+                // Use mountain settings
+                cameraAngle += mountainSettings.cameraSpeed * mountainSettings.cameraDirection;
+                if (cameraAngle > Math.PI * 2) cameraAngle -= Math.PI * 2;
+                if (cameraAngle < 0) cameraAngle += Math.PI * 2;
+                
+                // Debug log every 60 frames
+                if (frameCount % 60 === 0) {
+                    console.log('Mountain camera settings:', {
+                        speed: mountainSettings.cameraSpeed,
+                        radius: mountainSettings.cameraRadius,
+                        height: mountainSettings.cameraHeight,
+                        angle: cameraAngle
+                    });
+                }
+                
+                // Position camera based on mountain settings
+                if (mountainSettings.cameraAxis === 'y') {
+                    // Rotate around Y axis (vertical)
+                    fluidCamera.position.x = Math.cos(cameraAngle) * mountainSettings.cameraRadius;
+                    fluidCamera.position.z = Math.sin(cameraAngle) * mountainSettings.cameraRadius;
+                    fluidCamera.position.y = mountainSettings.cameraHeight;
+                } else if (mountainSettings.cameraAxis === 'x') {
+                    // Rotate around X axis (horizontal)
+                    fluidCamera.position.y = Math.cos(cameraAngle) * mountainSettings.cameraRadius;
+                    fluidCamera.position.z = Math.sin(cameraAngle) * mountainSettings.cameraRadius;
+                    fluidCamera.position.x = mountainSettings.cameraHeight;
+                } else if (mountainSettings.cameraAxis === 'z') {
+                    // Rotate around Z axis (depth)
+                    fluidCamera.position.x = Math.cos(cameraAngle) * mountainSettings.cameraRadius;
+                    fluidCamera.position.y = Math.sin(cameraAngle) * mountainSettings.cameraRadius;
+                    fluidCamera.position.z = mountainSettings.cameraHeight;
+                }
+                
+                // Look at the center
+                fluidCamera.lookAt(0, 0, 0);
+                
+                // Maintain up vector if enabled
+                if (mountainSettings.maintainUpVector) {
+                    if (mountainSettings.cameraAxis === 'y') {
+                        fluidCamera.up.set(0, 1, 0);
+                    } else if (mountainSettings.cameraAxis === 'x') {
+                        fluidCamera.up.set(1, 0, 0);
+                    } else if (mountainSettings.cameraAxis === 'z') {
+                        fluidCamera.up.set(0, 0, 1);
+                    }
+                } else {
+                    fluidCamera.up.set(0, 1, 0);
+                }
+            } else {
+                // Fluid preset: static top-down view
+                fluidCamera.position.x = 0;
+                fluidCamera.position.y = 0;
+                fluidCamera.position.z = 5;
+                fluidCamera.lookAt(0, 0, 0);
+            }
+            
+            if (fluidRenderer && fluidScene && fluidCamera) {
+                fluidRenderer.render(fluidScene, fluidCamera);
+            }
+        }
+
+        // Audio Functions
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                
+                isAudioEnabled = false; // Will be enabled when file is uploaded
+                console.log('Audio system ready for file upload');
+            } catch (error) {
+                console.log('Audio not available:', error);
+                isAudioEnabled = false;
+            }
+        }
+
+        // Handle audio file upload
+        function handleAudioUpload(file) {
+            if (!audioContext) {
+                console.error('Audio context not initialized');
+                return;
+            }
+
+            // Stop and disconnect current audio if playing
+            if (currentAudioSource) {
+                try {
+                    currentAudioSource.stop();
+                    currentAudioSource.disconnect();
+                } catch (e) {
+                    // Source might already be stopped
+                }
+                currentAudioSource = null;
+            }
+
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                const arrayBuffer = e.target.result;
+                
+                audioContext.decodeAudioData(arrayBuffer)
+                    .then(audioBuffer => {
+                        // Store the audio buffer for looping
+                        currentAudioBuffer = audioBuffer;
+                        
+                        // Create and start new audio source
+                        startAudioPlayback();
+                        
+                        isAudioEnabled = true;
+                        isAudioPlaying = true;
+                        updateAudioStatus('playing', 'Audio playing - Press P to pause');
+                        console.log('Audio file loaded and playing');
+                        showNotification('Audio loaded and playing - Press P to pause', 'success');
+                    })
+                    .catch(error => {
+                        console.error('Error decoding audio file:', error);
+                        showNotification('Error loading audio file', 'error');
+                    });
+            };
+            
+            fileReader.readAsArrayBuffer(file);
+        }
+
+        // Start audio playback with looping
+        function startAudioPlayback() {
+            if (!currentAudioBuffer || !audioContext) return;
+
+            // Create new audio source
+            currentAudioSource = audioContext.createBufferSource();
+            currentAudioSource.buffer = currentAudioBuffer;
+            currentAudioSource.loop = true; // Enable looping
+            
+            // Connect to both analyser (for visualization) and speakers (for audio)
+            currentAudioSource.connect(analyser);
+            currentAudioSource.connect(audioContext.destination);
+            
+            // Handle end of audio (shouldn't happen with looping, but just in case)
+            currentAudioSource.onended = () => {
+                if (isAudioPlaying) {
+                    startAudioPlayback(); // Restart if still supposed to be playing
+                }
+            };
+            
+            currentAudioSource.start();
+        }
+
+        // Toggle audio play/pause
+        function toggleAudioPlayback() {
+            if (!isAudioEnabled || !currentAudioBuffer) {
+                showNotification('No audio loaded - click to upload audio file', 'error');
+                return;
+            }
+
+            if (isAudioPlaying) {
+                // Pause audio
+                if (currentAudioSource) {
+                    try {
+                        currentAudioSource.stop();
+                        currentAudioSource.disconnect();
+                    } catch (e) {
+                        // Source might already be stopped
+                    }
+                    currentAudioSource = null;
+                }
+                isAudioPlaying = false;
+                updateAudioStatus('paused', 'Audio paused - Press P to resume');
+                showNotification('Audio paused - Press P to resume', 'info');
+            } else {
+                // Resume audio
+                startAudioPlayback();
+                isAudioPlaying = true;
+                updateAudioStatus('playing', 'Audio playing - Press P to pause');
+                showNotification('Audio playing - Press P to pause', 'success');
+            }
+        }
+
+        // Update audio status indicator
+        function updateAudioStatus(status, text) {
+            const audioStatus = document.getElementById('audioStatus');
+            const statusText = audioStatus.querySelector('.status-text');
+            const removeBtn = document.getElementById('removeAudioBtn');
+            
+            // Remove all status classes
+            audioStatus.classList.remove('playing', 'paused', 'no-audio');
+            
+            // Add appropriate class and update text
+            audioStatus.classList.add(status);
+            statusText.textContent = text;
+            
+            // Show/hide remove button based on status
+            if (status === 'no-audio') {
+                removeBtn.style.display = 'none';
+            } else {
+                removeBtn.style.display = 'flex';
+            }
+        }
+
+        // Remove current audio
+        function removeCurrentAudio() {
+            // Stop and disconnect current audio if playing
+            if (currentAudioSource) {
+                try {
+                    currentAudioSource.stop();
+                    currentAudioSource.disconnect();
+                } catch (e) {
+                    // Source might already be stopped
+                }
+                currentAudioSource = null;
+            }
+
+            // Reset audio state
+            isAudioEnabled = false;
+            isAudioPlaying = false;
+            currentAudioBuffer = null;
+
+            // Update status indicator
+            updateAudioStatus('no-audio', 'No audio loaded');
+            
+            // Show notification
+            showNotification('Audio removed', 'info');
+            
+            console.log('Audio removed and cleaned up');
+        }
+
+        // Create hidden file input
+        function createFileInput() {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'audio/*';
+            fileInput.style.display = 'none';
+            
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    handleAudioUpload(file);
+                }
+            });
+            
+            document.body.appendChild(fileInput);
+            return fileInput;
+        }
+
+        // Analyze audio frequencies
+        function analyzeAudio() {
+            if (!isAudioEnabled || !analyser) return;
+            
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Calculate low frequency intensity (bass - first X% of frequencies)
+            const lowFreqCount = Math.floor(dataArray.length * guiSettings.lowFreqRange / 100);
+            let lowSum = 0;
+            for (let i = 0; i < lowFreqCount; i++) {
+                lowSum += dataArray[i];
+            }
+            lowFreqIntensity = (lowSum / lowFreqCount / 255) * guiSettings.lowFreqPower; // Normalize and apply power
+            
+            // Calculate mid frequency intensity (mids - X% to Y% of frequencies)
+            const midFreqStart = Math.floor(dataArray.length * guiSettings.lowFreqRange / 100);
+            const midFreqEnd = Math.floor(dataArray.length * (guiSettings.lowFreqRange + guiSettings.midFreqRange) / 100);
+            let midSum = 0;
+            for (let i = midFreqStart; i < midFreqEnd; i++) {
+                midSum += dataArray[i];
+            }
+            midFreqIntensity = (midSum / (midFreqEnd - midFreqStart) / 255) * guiSettings.midFreqPower; // Normalize and apply power
+            
+            // Calculate high frequency intensity (treble - last X% of frequencies)
+            const highFreqStart = Math.floor(dataArray.length * (100 - guiSettings.highFreqRange) / 100);
+            let highSum = 0;
+            for (let i = highFreqStart; i < dataArray.length; i++) {
+                highSum += dataArray[i];
+            }
+            highFreqIntensity = (highSum / (dataArray.length - highFreqStart) / 255) * guiSettings.highFreqPower; // Normalize and apply power
+            
+            // Create ripple waves on bass peaks
+            if (lowFreqIntensity > guiSettings.bassThreshold && lowFreqIntensity > lastBassPeak) {
+                createRippleWave(lowFreqIntensity);
+            }
+            lastBassPeak = lowFreqIntensity;
+            
+            // Create color ripples on mid frequency peaks
+            if (midFreqIntensity > guiSettings.midThreshold && midFreqIntensity > lastMidPeak) {
+                createColorRipple('yellow', midFreqIntensity);
+            }
+            lastMidPeak = midFreqIntensity;
+            
+            // Create color ripples on high frequency peaks
+            if (highFreqIntensity > guiSettings.highThreshold && highFreqIntensity > lastHighPeak) {
+                createColorRipple('blue', highFreqIntensity);
+            }
+            lastHighPeak = highFreqIntensity;
+        }
+
+        // Create a new ripple wave
+        function createRippleWave(intensity) {
+            const ripple = {
+                x: 0, // Center point
+                y: 0, // Center point
+                radius: 0,
+                maxRadius: guiSettings.maxRippleRadius * 0.25 + intensity * guiSettings.maxRippleRadius * 0.75,
+                speed: 0.05 + intensity * 0.04, // Faster ripples for stronger bass
+                intensity: intensity,
+                life: 1.0,
+                decay: 0.015 + intensity * 0.008 // Slower decay for longer-lasting ripples
+            };
+            rippleWaves.push(ripple);
+        }
+
+        // Create a new color ripple
+        function createColorRipple(colorType, intensity) {
+            const colorRipple = {
+                x: 0, // Center point
+                y: 0, // Center point
+                radius: 0,
+                maxRadius: 15 + intensity * 30, // Color ripples travel further
+                speed: 0.6 + intensity * 0.4, // Faster than movement ripples
+                intensity: intensity * (colorType === 'yellow' ? guiSettings.yellowIntensity : guiSettings.blueIntensity),
+                life: 1.0,
+                decay: 0.02 + intensity * 0.01, // Slower decay for longer-lasting colors
+                colorType: colorType // 'yellow' or 'blue'
+            };
+            colorRipples.push(colorRipple);
+        }
+
+        // Update ripple waves
+        function updateRippleWaves() {
+            for (let i = rippleWaves.length - 1; i >= 0; i--) {
+                const ripple = rippleWaves[i];
+                
+                // Update ripple properties
+                ripple.radius += ripple.speed;
+                ripple.life -= ripple.decay;
+                
+                // Remove dead ripples
+                if (ripple.life <= 0 || ripple.radius > ripple.maxRadius) {
+                    rippleWaves.splice(i, 1);
+                }
+            }
+        }
+
+        // Update color ripples
+        function updateColorRipples() {
+            for (let i = colorRipples.length - 1; i >= 0; i--) {
+                const colorRipple = colorRipples[i];
+                
+                // Update color ripple properties
+                colorRipple.radius += colorRipple.speed;
+                colorRipple.life -= colorRipple.decay;
+                
+                // Remove dead color ripples
+                if (colorRipple.life <= 0 || colorRipple.radius > colorRipple.maxRadius) {
+                    colorRipples.splice(i, 1);
+                }
+            }
+        }
+
+        // Calculate ripple effect for a particle
+        function getRippleEffect(particleX, particleY) {
+            let totalEffect = 0;
+            
+            for (const ripple of rippleWaves) {
+                const distance = Math.sqrt(
+                    (particleX - ripple.x) ** 2 + 
+                    (particleY - ripple.y) ** 2
+                );
+                
+                // Calculate if particle is within ripple range
+                const rippleWidth = guiSettings.rippleWidth;
+                const distanceFromRipple = Math.abs(distance - ripple.radius);
+                
+                if (distanceFromRipple < rippleWidth) {
+                    // Particle is within the ripple ring
+                    const rippleStrength = (1 - distanceFromRipple / rippleWidth) * ripple.life * ripple.intensity;
+                    totalEffect += rippleStrength;
+                }
+            }
+            
+            return totalEffect;
+        }
+
+        // Calculate color ripple effect for a particle
+        function getColorRippleEffect(particleX, particleY) {
+            let yellowEffect = 0;
+            let redEffect = 0;
+            let blueEffect = 0;
+            
+            for (const colorRipple of colorRipples) {
+                const distance = Math.sqrt(
+                    (particleX - colorRipple.x) ** 2 + 
+                    (particleY - colorRipple.y) ** 2
+                );
+                
+                // Calculate if particle is within color ripple range
+                const rippleWidth = 2.5; // Width of the color ripple ring
+                const distanceFromRipple = Math.abs(distance - colorRipple.radius);
+                
+                if (distanceFromRipple < rippleWidth) {
+                    // Particle is within the color ripple ring
+                    const rippleStrength = (1 - distanceFromRipple / rippleWidth) * colorRipple.life * colorRipple.intensity;
+                    
+                    if (colorRipple.colorType === 'yellow') {
+                        yellowEffect += rippleStrength;
+                    } else if (colorRipple.colorType === 'red') {
+                        redEffect += rippleStrength;
+                    } else if (colorRipple.colorType === 'blue') {
+                        blueEffect += rippleStrength;
+                    }
+                }
+            }
+            
+            return { yellowEffect, redEffect, blueEffect };
+        }
+
+        // Mouse and touch event handlers
+        function onMouseMove(event) {
+            const canvas = document.getElementById('fluid-canvas');
+            const rect = canvas.getBoundingClientRect();
+            mouseX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouseY = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function onMouseDown(event) {
+            isMouseDown = true;
+            onMouseMove(event);
+        }
+
+        function onMouseUp() {
+            isMouseDown = false;
+        }
+
+        function onTouchMove(event) {
+            event.preventDefault();
+            const canvas = document.getElementById('fluid-canvas');
+            const rect = canvas.getBoundingClientRect();
+            const touch = event.touches[0];
+            mouseX = ((touch.clientX - rect.left) / rect.width) * 2 - 1;
+            mouseY = -((touch.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function onTouchStart(event) {
+            isMouseDown = true;
+            onTouchMove(event);
+        }
+
+        function onTouchEnd() {
+            isMouseDown = false;
+        }
+
+        function onFluidResize() {
+            const canvas = document.getElementById('fluid-canvas');
+            if (!canvas || !fluidCamera || !fluidRenderer) return;
+            const width = canvas.offsetWidth;
+            const height = canvas.offsetHeight;
+            fluidCamera.aspect = width / height;
+            fluidCamera.updateProjectionMatrix();
+            fluidRenderer.setSize(width, height);
+        }
+
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize GUI first
+            initGUI();
+            
+            // Initialize fluid simulation
+            initFluidSimulation();
+            window.addEventListener('resize', onFluidResize);
+        });
+    </script>
+</body>
+</html>
